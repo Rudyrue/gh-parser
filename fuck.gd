@@ -132,6 +132,8 @@ func parseDifficulty(notes:PackedStringArray):
 		# you either have no taps or the entire row is taps
 		# no in-between
 		# i mean i guess it kinda makes sense but god fucking damn it
+		# also this means any notes with lane 6 on it automatically don't count as notes
+		# so we can "skip" them
 		var lane:int = int(data[2])
 		var length:int = int(data[3])
 		
