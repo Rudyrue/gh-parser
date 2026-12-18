@@ -121,6 +121,17 @@ func parseDifficulty(notes:PackedStringArray):
 	
 		# 7 == open/kick
 		# 2 == star power (???)
+		# 6 == tap row
+		#
+		# ok so
+		# specifically with lane 6/taps
+		# if you have a row of notes
+		# and *one* of those notes is a tap
+		# every one of those notes on that same row
+		# automatically turn into a tap note
+		# you either have no taps or the entire row is taps
+		# no in-between
+		# i mean i guess it kinda makes sense but god fucking damn it
 		var lane:int = int(data[2])
 		var length:int = int(data[3])
 		
