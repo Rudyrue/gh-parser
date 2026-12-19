@@ -156,6 +156,8 @@ func parseDifficulty(notes:PackedStringArray):
 		#
 		# (somehow)
 		var lane:int = int(data[2])
+		if lane == 6: continue
+		
 		var note_data = NoteData.new(type, position, lane, length)
 		
 		note_data.time = position_to_time(position)
