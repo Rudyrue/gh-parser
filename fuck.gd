@@ -135,11 +135,17 @@ func parseDifficulty(notes:PackedStringArray):
 	var list:Array[NoteData] = []
 
 	for note in notes:
-		note = note.replace(' =', '')
+		note = note.replace(' =', '').strip_edges()
 		var data = note.split(' ')
 		
-		var position:float = float(data[0])
 		var type:String = data[1]
+		
+		# apparently certain events can be in the difficulty tabs ????
+		# okay bro
+		if type == 'E': continue
+		
+		var position:float = float(data[0])
+		
 		var lane:int = int(data[2])
 		var length:float = float(data[3])
 		var note_data = NoteData.new(type, position, lane, length)
