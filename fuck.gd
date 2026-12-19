@@ -144,9 +144,14 @@ func parseDifficulty(notes:PackedStringArray):
 		if type == 'E': continue
 		
 		var position:float = float(data[0])
+		var length:float = float(data[3])
+		
+		# we parse star power differently than events/normal notes
+		# also don't need to account for lanes since their lane is
+		# automatically 7 for some reason
+		if type == 'S': continue
 		
 		var lane:int = int(data[2])
-		var length:float = float(data[3])
 		var note_data = NoteData.new(type, position, lane, length)
 		
 		note_data.time = position_to_time(position)
