@@ -126,9 +126,8 @@ func position_to_time(position:float) -> float:
 	
 	var tick_distance:float = position - point.position
 	var beat_distance:float = tick_distance / resolution
-	var distance:float = beat_distance * crotchet
 
-	return point.time + distance
+	return point.time + (beat_distance * crotchet)
 
 # fuck me bro
 func parseDifficulty(notes:PackedStringArray):
