@@ -1,5 +1,10 @@
 class_name Fuck;
 
+class Chart:
+	var difficulty:String = ''
+	var notes:Array[NoteData] = []
+	var star_power:Array[NoteData] = []
+
 class SyncPoint:
 	var type:String = ''
 	var position:float = 0.0
@@ -30,7 +35,8 @@ var title:String = 'unknown'
 var offset:float = 0.0
 var resolution:float = 0.0 # VERY IMPORTANT
 var sync_track:Array[SyncPoint] = []
-var difficulties:PackedStringArray = ['EasySingle', 'MediumSingle', 'HardSingle', 'ExpertSingle']
+var difficulty_list:PackedStringArray = ['EasySingle', 'MediumSingle', 'HardSingle', 'ExpertSingle']
+var difficulties:Dictionary = Dictionary()
 
 func load(path:String):
 	var file = FileAccess.open("res://" + path, FileAccess.READ)
@@ -44,8 +50,8 @@ func load(path:String):
 			continue
 				
 		var members = section[1].split('  ', false)
-		if difficulties.has(name):
-			parseDifficulty(members)
+		if difficulty_list.has(name):
+			parseDifficulty(name, members)
 			continue
 		
 		match name:
@@ -113,7 +119,7 @@ func parseSync(elements:PackedStringArray):
 
 # stealing this from my simfile parser
 # since these 2 formats are so similiar
-func position_to_time(position:float) -> float:
+func position_to_time(position:float, relative_to_point:bool = true) -> float:
 	var point = sync_track[0]
 	var crotchet:float = 0.0
 	
@@ -124,14 +130,21 @@ func position_to_time(position:float) -> float:
 		point = next_point
 		if next_point.type == 'B': crotchet = 60 / next_point.value
 	
-	var tick_distance:float = position - point.position
+	var tick_distance:float = position
+	if relative_to_point: tick_distance = position - point.position
+	
 	var beat_distance:float = tick_distance / resolution
+	var distance:float = (beat_distance * crotchet)
 
-	return point.time + (beat_distance * crotchet)
+	if relative_to_point:
+		return point.time + distance
+		
+	return distance
 
 # fuck me bro
-func parseDifficulty(notes:PackedStringArray):
-	var list:Array[NoteData] = []
+func parseDifficulty(name:String, notes:PackedStringArray):
+	var chart:Chart = Chart.new()
+	chart.difficulty = name
 
 	for note in notes:
 		note = note.replace(' =', '').strip_edges()
@@ -144,24 +157,32 @@ func parseDifficulty(notes:PackedStringArray):
 		if type == 'E': continue
 		
 		var position:float = float(data[0])
-		var length:float = float(data[3])
+		var length:float = position_to_time(float(data[3]), false)
 		
 		# we parse star power differently than events/normal notes
 		# also don't need to account for lanes since their lane is
 		# automatically 7 for some reason
-		if type == 'S': continue
+		if type == 'S': 
+			chart.star_power.push_back(NoteData.new(type, position, 7, length))
+			continue
 		
 		# lane == 6 means this row is a tap row
 		# so make every other note on this same row tap notes
-		#
 		# (somehow)
+		#
+		# lane == 5 means this row is a "forced" row
+		# so make every other note on this same row "forced"
+		#
+		# (whatever that means
 		var lane:int = int(data[2])
+		if lane == 5: continue
 		if lane == 6: continue
 		
 		var note_data = NoteData.new(type, position, lane, length)
-		
 		note_data.time = position_to_time(position)
 
 		print(type + ' ' + String.num(note_data.time, 3) + ' seconds')
 
-		list.push_back(note_data)
+		chart.notes.push_back(note_data)
+	
+	difficulties.set(name, chart)
