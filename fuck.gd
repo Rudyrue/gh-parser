@@ -84,8 +84,32 @@ func parseSync(elements:PackedStringArray):
 		var type:String = split[1]
 		var value:float = float(split[2])
 		
+		# B == tempo change
+		# TS == time signature change
 		if type == 'B': value = value / 1000
+		
 		sync_track.push_back(SyncPoint.new(type, position, value))
+	
+	# go through the list again to convert positions to time
+	var last_position:float = 0.0
+	var time:float = 0.0
+	var crotchet:float = 0.0
+	for point in sync_track:
+		if not point.type == 'B': continue
+		crotchet = 60 / point.value
+		break
+		
+	for point in sync_track:
+		var tick_distance:float = point.position - last_position
+		var beat_distance:float = tick_distance / resolution
+		
+		time += beat_distance * crotchet
+		point.time = time
+		print(point.type + ' ' + String.num(time, 3) + ' seconds')
+		
+		last_position = point.position
+		if point.type == 'B':
+			crotchet = 60 / point.value
 
 func getTempoChange(position:int) -> SyncPoint:
 	var last:SyncPoint = sync_track[0]
@@ -143,7 +167,7 @@ func parseDifficulty(notes:PackedStringArray):
 		list.push_back(NoteData.new(type, position, lane, length))
 		
 		time += distance
-		print('this better be right ' + String.num(time))
+		#print('this better be right ' + String.num(time))
 		
 		tempo = getTempoChange(position).value
 		crotchet = 60 / tempo
