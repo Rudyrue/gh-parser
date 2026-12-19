@@ -105,70 +105,47 @@ func parseSync(elements:PackedStringArray):
 		
 		time += beat_distance * crotchet
 		point.time = time
-		print(point.type + ' ' + String.num(time, 3) + ' seconds')
+		#print(point.type + ' ' + String.num(time, 3) + ' seconds')
 		
 		last_position = point.position
 		if point.type == 'B':
 			crotchet = 60 / point.value
 
-func getTempoChange(position:int) -> SyncPoint:
-	var last:SyncPoint = sync_track[0]
-	for point in sync_track:
-		if position < point.position: break
-		if not point.type == 'B': continue
-		
-		last = point
+# stealing this from my simfile parser
+# since these 2 formats are so similiar
+func position_to_time(position:float) -> float:
+	var point = sync_track[0]
+	var crotchet:float = 0.0
 	
-	return last
+	# don't have to worry about stops here
+	for next_point in sync_track:
+		if next_point.position > position: break
+		
+		point = next_point
+		if next_point.type == 'B': crotchet = 60 / next_point.value
+	
+	var tick_distance:float = position - point.position
+	var beat_distance:float = tick_distance / resolution
+	var distance:float = beat_distance * crotchet
+
+	return point.time + distance
 
 # fuck me bro
 func parseDifficulty(notes:PackedStringArray):
 	var list:Array[NoteData] = []
-	
-	var last_position:int = 0.0
-	var time:float = 0.0
-	var tempo:float = getTempoChange(0).value
-	var crotchet:float = 60 / tempo
-		
+
 	for note in notes:
 		note = note.replace(' =', '')
 		var data = note.split(' ')
 		
-		var position:int = int(data[0])
-		var tick_distance:float = position - last_position
-		var beat_distance:float = tick_distance / resolution
-		var distance:float = beat_distance * crotchet
-		
-		# S == star power
-		# N == note/sustains
+		var position:float = float(data[0])
 		var type:String = data[1]
-	
-		# 7 == open/kick
-		# 2 == star power (???)
-		# 6 == tap row
-		#
-		# ok so
-		# specifically with lane 6/taps
-		# if you have a row of notes
-		# and *one* of those notes is a tap
-		# every one of those notes on that same row
-		# automatically turn into a tap note
-		# you either have no taps or the entire row is taps
-		# no in-between
-		# i mean i guess it kinda makes sense but god fucking damn it
-		# also this means any notes with lane 6 on it automatically don't count as notes
-		# so we can "skip" them
 		var lane:int = int(data[2])
-		var length:int = int(data[3])
+		var length:float = float(data[3])
+		var note_data = NoteData.new(type, position, lane, length)
 		
-		# ignore star power when parsing actual notes
-		if type == 'S': continue
-		
-		list.push_back(NoteData.new(type, position, lane, length))
-		
-		time += distance
-		#print('this better be right ' + String.num(time))
-		
-		tempo = getTempoChange(position).value
-		crotchet = 60 / tempo
-		last_position = position
+		note_data.time = position_to_time(position)
+
+		print(type + ' ' + String.num(note_data.time, 3) + ' seconds')
+
+		list.push_back(note_data)
