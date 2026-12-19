@@ -151,6 +151,10 @@ func parseDifficulty(notes:PackedStringArray):
 		# automatically 7 for some reason
 		if type == 'S': continue
 		
+		# lane == 6 means this row is a tap row
+		# so make every other note on this same row tap notes
+		#
+		# (somehow)
 		var lane:int = int(data[2])
 		var note_data = NoteData.new(type, position, lane, length)
 		
